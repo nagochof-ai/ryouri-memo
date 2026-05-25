@@ -1,0 +1,839 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>料理メモ v0.1</title>
+  <style>
+    :root {
+      --bg: #fffaf2;
+      --panel: #ffffff;
+      --text: #2f2a24;
+      --muted: #766b5f;
+      --line: #eadfce;
+      --accent: #f28c38;
+      --accent-dark: #d8701f;
+      --accent-soft: #fff0dc;
+      --green: #7ca982;
+      --green-soft: #edf7ef;
+      --danger: #c75b4b;
+      --shadow: 0 8px 24px rgba(76, 54, 28, 0.08);
+      --radius: 18px;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+    }
+
+    button,
+    input,
+    textarea,
+    select {
+      font: inherit;
+    }
+
+    button {
+      cursor: pointer;
+    }
+
+    .app {
+      max-width: 960px;
+      margin: 0 auto;
+      padding: 18px 14px 88px;
+    }
+
+    header {
+      padding: 12px 4px 18px;
+    }
+
+    .title-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 1.75rem;
+      letter-spacing: 0.02em;
+    }
+
+    .subtitle {
+      margin: 6px 0 0;
+      color: var(--muted);
+      font-size: 0.95rem;
+    }
+
+    .storage-note {
+      margin-top: 10px;
+      padding: 10px 12px;
+      border: 1px solid var(--line);
+      background: #fffdf8;
+      border-radius: 14px;
+      color: var(--muted);
+      font-size: 0.9rem;
+    }
+
+    .top-actions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+    }
+
+    .search-area {
+      display: grid;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .search-input {
+      width: 100%;
+      border: 1px solid var(--line);
+      background: var(--panel);
+      border-radius: 999px;
+      padding: 13px 16px;
+      font-size: 1rem;
+      box-shadow: var(--shadow);
+      outline: none;
+    }
+
+    .search-input:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 4px rgba(242, 140, 56, 0.14);
+    }
+
+    .tabs {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding-bottom: 4px;
+      scrollbar-width: thin;
+    }
+
+    .tab {
+      border: 1px solid var(--line);
+      background: var(--panel);
+      color: var(--text);
+      border-radius: 999px;
+      padding: 9px 14px;
+      white-space: nowrap;
+      min-height: 42px;
+    }
+
+    .tab.active {
+      background: var(--accent);
+      color: #fff;
+      border-color: var(--accent);
+      font-weight: 700;
+    }
+
+    .cards {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 12px;
+      margin-top: 12px;
+    }
+
+    @media (min-width: 680px) {
+      .cards {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 16px;
+      display: grid;
+      gap: 10px;
+    }
+
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+      align-items: flex-start;
+    }
+
+    .dish-title {
+      margin: 0;
+      font-size: 1.15rem;
+      line-height: 1.35;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      border-radius: 999px;
+      padding: 4px 9px;
+      background: var(--accent-soft);
+      color: #8c4a10;
+      font-weight: 700;
+      font-size: 0.82rem;
+      white-space: nowrap;
+    }
+
+    .badge.green {
+      background: var(--green-soft);
+      color: #416f47;
+    }
+
+    .memo-preview {
+      margin: 0;
+      color: var(--muted);
+      font-size: 0.95rem;
+      min-height: 1.5em;
+    }
+
+    .card-actions,
+    .detail-actions,
+    .form-actions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .btn {
+      border: 1px solid transparent;
+      border-radius: 999px;
+      padding: 10px 14px;
+      min-height: 42px;
+      background: var(--panel);
+      color: var(--text);
+      box-shadow: none;
+    }
+
+    .btn.primary {
+      background: var(--accent);
+      color: white;
+      font-weight: 700;
+    }
+
+    .btn.primary:hover {
+      background: var(--accent-dark);
+    }
+
+    .btn.secondary {
+      border-color: var(--line);
+      background: #fffdf8;
+    }
+
+    .btn.danger {
+      background: #fff5f2;
+      color: var(--danger);
+      border-color: #f0c4ba;
+      font-weight: 700;
+    }
+
+    .floating-add {
+      position: fixed;
+      right: 18px;
+      bottom: 18px;
+      z-index: 20;
+      border: 0;
+      border-radius: 999px;
+      padding: 14px 18px;
+      background: var(--accent);
+      color: #fff;
+      font-weight: 800;
+      box-shadow: 0 10px 26px rgba(216, 112, 31, 0.28);
+      min-height: 52px;
+    }
+
+    .empty {
+      text-align: center;
+      padding: 40px 16px;
+      color: var(--muted);
+      background: rgba(255, 255, 255, 0.55);
+      border: 1px dashed var(--line);
+      border-radius: var(--radius);
+      margin-top: 16px;
+    }
+
+    .screen {
+      display: none;
+    }
+
+    .screen.active {
+      display: block;
+    }
+
+    .form-panel,
+    .detail-panel {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 18px;
+      margin-top: 12px;
+    }
+
+    .form-grid {
+      display: grid;
+      gap: 14px;
+    }
+
+    label {
+      display: grid;
+      gap: 6px;
+      font-weight: 700;
+    }
+
+    .field-note {
+      font-weight: 400;
+      color: var(--muted);
+      font-size: 0.88rem;
+    }
+
+    input,
+    textarea,
+    select {
+      width: 100%;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 12px 13px;
+      background: #fffdf8;
+      color: var(--text);
+      outline: none;
+    }
+
+    textarea {
+      min-height: 110px;
+      resize: vertical;
+    }
+
+    input:focus,
+    textarea:focus,
+    select:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 4px rgba(242, 140, 56, 0.14);
+    }
+
+    .detail-section {
+      margin-top: 14px;
+      padding-top: 14px;
+      border-top: 1px solid var(--line);
+    }
+
+    .detail-section h3 {
+      margin: 0 0 6px;
+      font-size: 1rem;
+      color: #5a4738;
+    }
+
+    .detail-section p {
+      margin: 0;
+      white-space: pre-wrap;
+    }
+
+    .url-box {
+      word-break: break-all;
+      color: var(--muted);
+      font-size: 0.92rem;
+      margin-top: 4px;
+    }
+
+    .small-link {
+      color: var(--accent-dark);
+      text-decoration: none;
+      font-weight: 700;
+    }
+
+    .footer-tools {
+      margin-top: 28px;
+      padding: 16px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: #fffdf8;
+      color: var(--muted);
+      display: grid;
+      gap: 10px;
+    }
+
+    .footer-tools h2 {
+      margin: 0;
+      color: var(--text);
+      font-size: 1.05rem;
+    }
+
+    .footer-tools p {
+      margin: 0;
+      font-size: 0.92rem;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <div class="title-row">
+        <div>
+          <h1>料理メモ</h1>
+          <p class="subtitle">すぐ開いて、すぐ探せる、軽い料理メモ。</p>
+        </div>
+        <div class="top-actions">
+          <button class="btn secondary" id="backToListTop" type="button">一覧へ</button>
+        </div>
+      </div>
+      <div class="storage-note">
+        このテスト版は、入力したメモをこの端末のブラウザ内に保存します。ログイン・AI解析・動画取得は行いません。
+      </div>
+    </header>
+
+    <main>
+      <section id="listScreen" class="screen active" aria-label="料理メモ一覧">
+        <div class="search-area">
+          <input id="searchInput" class="search-input" type="search" placeholder="料理名・材料・メモで検索" autocomplete="off" />
+          <div id="tabs" class="tabs" role="tablist" aria-label="カテゴリ選択"></div>
+        </div>
+        <div id="cards" class="cards"></div>
+        <div id="emptyState" class="empty hidden">
+          <p>該当する料理メモがありません。</p>
+          <button class="btn primary" type="button" id="emptyAddBtn">＋ メモを追加</button>
+        </div>
+
+        <div class="footer-tools">
+          <h2>テスト用メニュー</h2>
+          <p>テストをやり直したい場合のみ使ってください。保存済みメモはこの端末から削除されます。</p>
+          <div class="card-actions">
+            <button class="btn secondary" type="button" id="restoreSamplesBtn">サンプルを追加</button>
+            <button class="btn danger" type="button" id="clearAllBtn">すべてのメモを削除</button>
+          </div>
+        </div>
+      </section>
+
+      <section id="formScreen" class="screen" aria-label="料理メモ入力">
+        <div class="form-panel">
+          <h2 id="formTitle">メモを追加</h2>
+          <form id="memoForm" class="form-grid">
+            <input type="hidden" id="memoId" />
+
+            <label>
+              料理名
+              <input id="dishName" type="text" placeholder="例：卵焼き" required />
+            </label>
+
+            <label>
+              カテゴリ
+              <select id="category" required>
+                <option value="お弁当">お弁当</option>
+                <option value="主菜">主菜</option>
+                <option value="副菜">副菜</option>
+                <option value="その他">その他</option>
+              </select>
+            </label>
+
+            <label>
+              材料・分量
+              <span class="field-note">ざっくりで大丈夫です。</span>
+              <textarea id="ingredients" placeholder="例：卵 2個&#10;砂糖 少し&#10;しょうゆ 少し"></textarea>
+            </label>
+
+            <label>
+              つくり方
+              <textarea id="steps" placeholder="例：材料を混ぜて、フライパンで焼く。"></textarea>
+            </label>
+
+            <label>
+              メモ
+              <span class="field-note">家族の反応、次回変えたいこと、お弁当向きなど。</span>
+              <textarea id="memoText" placeholder="例：冷めても食べやすい。少し甘めが好評。"></textarea>
+            </label>
+
+            <label>
+              参考URL
+              <span class="field-note">YouTubeなどの参考元をURLだけ保存します。動画解析はしません。</span>
+              <input id="referenceUrl" type="url" placeholder="https://..." />
+            </label>
+
+            <div class="form-actions">
+              <button class="btn primary" type="submit">保存する</button>
+              <button class="btn secondary" type="button" id="cancelFormBtn">キャンセル</button>
+            </div>
+          </form>
+        </div>
+      </section>
+
+      <section id="detailScreen" class="screen" aria-label="料理メモ詳細">
+        <div class="detail-panel" id="detailPanel"></div>
+      </section>
+    </main>
+  </div>
+
+  <button class="floating-add" type="button" id="addBtn">＋ メモを追加</button>
+
+  <script>
+    const STORAGE_KEY = "ryouriMemo.v0.1.items";
+    const SAMPLE_FLAG_KEY = "ryouriMemo.v0.1.sampleLoaded";
+
+    const categories = ["すべて", "お弁当", "主菜", "副菜", "その他"];
+    let memos = [];
+    let activeCategory = "すべて";
+    let searchText = "";
+    let currentDetailId = null;
+
+    const listScreen = document.getElementById("listScreen");
+    const formScreen = document.getElementById("formScreen");
+    const detailScreen = document.getElementById("detailScreen");
+    const tabs = document.getElementById("tabs");
+    const cards = document.getElementById("cards");
+    const emptyState = document.getElementById("emptyState");
+    const searchInput = document.getElementById("searchInput");
+    const addBtn = document.getElementById("addBtn");
+    const emptyAddBtn = document.getElementById("emptyAddBtn");
+    const memoForm = document.getElementById("memoForm");
+    const formTitle = document.getElementById("formTitle");
+    const cancelFormBtn = document.getElementById("cancelFormBtn");
+    const detailPanel = document.getElementById("detailPanel");
+    const backToListTop = document.getElementById("backToListTop");
+    const clearAllBtn = document.getElementById("clearAllBtn");
+    const restoreSamplesBtn = document.getElementById("restoreSamplesBtn");
+
+    const fields = {
+      id: document.getElementById("memoId"),
+      dishName: document.getElementById("dishName"),
+      category: document.getElementById("category"),
+      ingredients: document.getElementById("ingredients"),
+      steps: document.getElementById("steps"),
+      memoText: document.getElementById("memoText"),
+      referenceUrl: document.getElementById("referenceUrl")
+    };
+
+    function createId() {
+      if (window.crypto && crypto.randomUUID) {
+        return crypto.randomUUID();
+      }
+      return "memo-" + Date.now() + "-" + Math.random().toString(16).slice(2);
+    }
+
+    function sampleMemos() {
+      return [
+        {
+          id: createId(),
+          dishName: "卵焼き",
+          category: "お弁当",
+          ingredients: "卵 2個\n砂糖 少し\nしょうゆ 少し",
+          steps: "材料を混ぜて、フライパンで焼く。",
+          memoText: "お弁当に入れやすい。少し甘め。",
+          referenceUrl: "",
+          updatedAt: new Date().toISOString()
+        },
+        {
+          id: createId(),
+          dishName: "ほうれん草のおひたし",
+          category: "副菜",
+          ingredients: "ほうれん草\nしょうゆ\nかつおぶし",
+          steps: "ほうれん草をゆでて、水気をしぼり、味付けする。",
+          memoText: "作り置きに便利。",
+          referenceUrl: "",
+          updatedAt: new Date().toISOString()
+        },
+        {
+          id: createId(),
+          dishName: "鶏むね肉の照り焼き",
+          category: "主菜",
+          ingredients: "鶏むね肉\nしょうゆ\nみりん\n砂糖",
+          steps: "鶏むね肉を焼き、調味料をからめる。",
+          memoText: "冷めても食べやすい。",
+          referenceUrl: "",
+          updatedAt: new Date().toISOString()
+        }
+      ];
+    }
+
+    function loadMemos() {
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        memos = saved ? JSON.parse(saved) : [];
+      } catch (error) {
+        console.warn("保存データの読み込みに失敗しました。", error);
+        memos = [];
+      }
+
+      const sampleLoaded = localStorage.getItem(SAMPLE_FLAG_KEY);
+      if (!sampleLoaded && memos.length === 0) {
+        memos = sampleMemos();
+        localStorage.setItem(SAMPLE_FLAG_KEY, "true");
+        saveMemos();
+      }
+    }
+
+    function saveMemos() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(memos));
+    }
+
+    function showScreen(screenName) {
+      listScreen.classList.toggle("active", screenName === "list");
+      formScreen.classList.toggle("active", screenName === "form");
+      detailScreen.classList.toggle("active", screenName === "detail");
+      addBtn.classList.toggle("hidden", screenName === "form");
+      backToListTop.classList.toggle("hidden", screenName === "list");
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    function renderTabs() {
+      tabs.innerHTML = categories.map(category => {
+        const isActive = category === activeCategory;
+        return `<button class="tab ${isActive ? "active" : ""}" type="button" data-category="${escapeHtml(category)}">${escapeHtml(category)}</button>`;
+      }).join("");
+    }
+
+    function normalizeText(value) {
+      return (value || "").toString().toLowerCase();
+    }
+
+    function filteredMemos() {
+      return memos
+        .filter(memo => activeCategory === "すべて" || memo.category === activeCategory)
+        .filter(memo => {
+          if (!searchText.trim()) return true;
+          const target = [
+            memo.dishName,
+            memo.category,
+            memo.ingredients,
+            memo.steps,
+            memo.memoText,
+            memo.referenceUrl
+          ].map(normalizeText).join(" ");
+          return target.includes(searchText.trim().toLowerCase());
+        })
+        .sort((a, b) => new Date(b.updatedAt || 0) - new Date(a.updatedAt || 0));
+    }
+
+    function renderCards() {
+      const list = filteredMemos();
+      cards.innerHTML = list.map(memo => {
+        const preview = memo.memoText || memo.ingredients || memo.steps || "メモはまだありません。";
+        return `
+          <article class="card">
+            <div class="card-header">
+              <h2 class="dish-title">${escapeHtml(memo.dishName)}</h2>
+              <span class="badge">${escapeHtml(memo.category)}</span>
+            </div>
+            <p class="memo-preview">${escapeHtml(shorten(preview, 58))}</p>
+            ${memo.referenceUrl ? `<span class="badge green">参考URLあり</span>` : ""}
+            <div class="card-actions">
+              <button class="btn primary" type="button" data-action="detail" data-id="${escapeHtml(memo.id)}">見る</button>
+              <button class="btn secondary" type="button" data-action="edit" data-id="${escapeHtml(memo.id)}">編集</button>
+            </div>
+          </article>
+        `;
+      }).join("");
+
+      emptyState.classList.toggle("hidden", list.length > 0);
+    }
+
+    function renderAll() {
+      renderTabs();
+      renderCards();
+    }
+
+    function shorten(text, maxLength) {
+      const clean = (text || "").replace(/\s+/g, " ").trim();
+      if (clean.length <= maxLength) return clean;
+      return clean.slice(0, maxLength) + "…";
+    }
+
+    function escapeHtml(value) {
+      return (value || "")
+        .toString()
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#039;");
+    }
+
+    function openAddForm() {
+      formTitle.textContent = "メモを追加";
+      memoForm.reset();
+      fields.id.value = "";
+      fields.category.value = "お弁当";
+      showScreen("form");
+      setTimeout(() => fields.dishName.focus(), 120);
+    }
+
+    function openEditForm(id) {
+      const memo = memos.find(item => item.id === id);
+      if (!memo) return;
+
+      formTitle.textContent = "メモを編集";
+      fields.id.value = memo.id;
+      fields.dishName.value = memo.dishName || "";
+      fields.category.value = memo.category || "その他";
+      fields.ingredients.value = memo.ingredients || "";
+      fields.steps.value = memo.steps || "";
+      fields.memoText.value = memo.memoText || "";
+      fields.referenceUrl.value = memo.referenceUrl || "";
+      showScreen("form");
+      setTimeout(() => fields.dishName.focus(), 120);
+    }
+
+    function submitForm(event) {
+      event.preventDefault();
+
+      const dishName = fields.dishName.value.trim();
+      if (!dishName) {
+        alert("料理名を入力してください。");
+        fields.dishName.focus();
+        return;
+      }
+
+      const id = fields.id.value;
+      const payload = {
+        id: id || createId(),
+        dishName,
+        category: fields.category.value,
+        ingredients: fields.ingredients.value.trim(),
+        steps: fields.steps.value.trim(),
+        memoText: fields.memoText.value.trim(),
+        referenceUrl: fields.referenceUrl.value.trim(),
+        updatedAt: new Date().toISOString()
+      };
+
+      if (id) {
+        memos = memos.map(item => item.id === id ? payload : item);
+      } else {
+        memos.push(payload);
+      }
+
+      saveMemos();
+      renderAll();
+      openDetail(payload.id);
+    }
+
+    function openDetail(id) {
+      const memo = memos.find(item => item.id === id);
+      if (!memo) return;
+      currentDetailId = id;
+
+      const refButton = memo.referenceUrl
+        ? `<a class="btn primary" href="${escapeHtml(memo.referenceUrl)}" target="_blank" rel="noopener noreferrer">参考元を見る</a>`
+        : "";
+
+      detailPanel.innerHTML = `
+        <div class="card-header">
+          <div>
+            <h2 class="dish-title">${escapeHtml(memo.dishName)}</h2>
+            <div style="margin-top: 8px;"><span class="badge">${escapeHtml(memo.category)}</span></div>
+          </div>
+        </div>
+
+        <div class="detail-section">
+          <h3>材料・分量</h3>
+          <p>${escapeHtml(memo.ingredients || "未入力")}</p>
+        </div>
+
+        <div class="detail-section">
+          <h3>つくり方</h3>
+          <p>${escapeHtml(memo.steps || "未入力")}</p>
+        </div>
+
+        <div class="detail-section">
+          <h3>メモ</h3>
+          <p>${escapeHtml(memo.memoText || "未入力")}</p>
+        </div>
+
+        <div class="detail-section">
+          <h3>参考URL</h3>
+          ${memo.referenceUrl ? `<p class="url-box">${escapeHtml(memo.referenceUrl)}</p>` : `<p>未入力</p>`}
+        </div>
+
+        <div class="detail-actions" style="margin-top: 18px;">
+          ${refButton}
+          <button class="btn secondary" type="button" data-detail-action="edit">編集</button>
+          <button class="btn danger" type="button" data-detail-action="delete">削除</button>
+          <button class="btn secondary" type="button" data-detail-action="back">一覧へ戻る</button>
+        </div>
+      `;
+
+      showScreen("detail");
+    }
+
+    function deleteMemo(id) {
+      const memo = memos.find(item => item.id === id);
+      if (!memo) return;
+
+      const ok = confirm(`「${memo.dishName}」を削除しますか？`);
+      if (!ok) return;
+
+      memos = memos.filter(item => item.id !== id);
+      saveMemos();
+      renderAll();
+      showScreen("list");
+    }
+
+    function clearAllMemos() {
+      const ok = confirm("この端末に保存されている料理メモをすべて削除しますか？");
+      if (!ok) return;
+      memos = [];
+      saveMemos();
+      renderAll();
+      showScreen("list");
+    }
+
+    function restoreSamples() {
+      const ok = confirm("サンプル料理メモを追加しますか？");
+      if (!ok) return;
+      memos = [...sampleMemos(), ...memos];
+      saveMemos();
+      renderAll();
+    }
+
+    tabs.addEventListener("click", event => {
+      const button = event.target.closest("button[data-category]");
+      if (!button) return;
+      activeCategory = button.dataset.category;
+      renderAll();
+    });
+
+    cards.addEventListener("click", event => {
+      const button = event.target.closest("button[data-action]");
+      if (!button) return;
+      const { action, id } = button.dataset;
+      if (action === "detail") openDetail(id);
+      if (action === "edit") openEditForm(id);
+    });
+
+    detailPanel.addEventListener("click", event => {
+      const button = event.target.closest("button[data-detail-action]");
+      if (!button) return;
+      const action = button.dataset.detailAction;
+      if (action === "edit") openEditForm(currentDetailId);
+      if (action === "delete") deleteMemo(currentDetailId);
+      if (action === "back") showScreen("list");
+    });
+
+    searchInput.addEventListener("input", event => {
+      searchText = event.target.value;
+      renderCards();
+    });
+
+    addBtn.addEventListener("click", openAddForm);
+    emptyAddBtn.addEventListener("click", openAddForm);
+    memoForm.addEventListener("submit", submitForm);
+    cancelFormBtn.addEventListener("click", () => showScreen("list"));
+    backToListTop.addEventListener("click", () => showScreen("list"));
+    clearAllBtn.addEventListener("click", clearAllMemos);
+    restoreSamplesBtn.addEventListener("click", restoreSamples);
+
+    loadMemos();
+    renderAll();
+  </script>
+</body>
+</html>
